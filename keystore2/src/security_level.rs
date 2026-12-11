@@ -941,7 +941,12 @@ impl KeystoreSecurityLevel {
                 if is_attestation_unavailable(&e)
                     && !is_internal_tee_probe_alias(key.alias.as_deref()) =>
             {
-                self.generate_software_attested_key(caller_uid, &params)
+                // The processor declines callers that are not TrickyStore targets; keep
+                // the original KeyMint error for them so they see the stock answer.
+                self.generate_software_attested_key(caller_uid, &params).map_err(|fallback| {
+                    log::warn!("Software attestation fallback unavailable: {:?}", fallback);
+                    e
+                })
             }
             other => other,
         }
